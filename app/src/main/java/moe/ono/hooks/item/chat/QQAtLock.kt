@@ -89,12 +89,12 @@ class QQAtLock : BaseClickableFunctionHookItem() {
         }
 
         @JvmStatic
-        fun isEnabled(): Boolean {
+        fun getAtLockEnabled(): Boolean {
             return ONOConf.getBoolean("global", "atlock_enabled", false)
         }
 
         @JvmStatic
-        fun setEnabled(enabled: Boolean) {
+        fun setAtLockEnabled(enabled: Boolean) {
             ConfigManager.getDefaultConfig().edit()
                 .putBoolean("atlock_enabled", enabled)
                 .apply()
