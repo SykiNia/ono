@@ -18,6 +18,8 @@ import moe.ono.util.Logger
 import moe.ono.util.Session
 import moe.ono.util.Utils
 import moe.ono.bridge.ntapi.RelationNTUinAndUidApi
+import org.json.JSONArray
+import org.json.JSONObject
 import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -51,18 +53,23 @@ class QQAtLock : BaseClickableFunctionHookItem() {
             }
 
             // 构建 JSON 数组，完全复刻「艾特全体」的结构
-            val arr = StringBuilder("[")
-            var first = true
+            val arr = JSONArray()
             for (uin in getAtLockUins()) {
                 val hex = String.format("00010000000000%08X0000", uin)
-                if (!first) arr.append(',')
-                first = false
-                arr.append("{\\\"1\\\":{\\\"1\\\":\\\"\\\",\\\"3\\\":\\\"hex->\").append(hex)
-                        .append("\\\",\\\"12\\\":{\\\"3\\\":2,\\\"4\\\":\").append(uin)
-                        .append("\\\"5\\\":0,\\\"9\\\":\\\"\\\"")
-                        .append("\\\"11\\\":0}}}")
+                val elem = JSONObject()
+                val inner1 = JSONObject()
+                inner1.put("1", "")
+                inner1.put("3", "hex->$hex")
+                val inner12 = JSONObject()
+                inner12.put("3", 2)
+                inner12.put("4", uin)
+                inner12.put("5", 0)
+                inner12.put("9", "")
+                inner12.put("11", 0)
+                inner1.put("12", inner12)
+                elem.put("1", inner1)
+                arr.put(elem)
             }
-            arr.append(']')
 
             val peer = Session.getCurrentPeerID()
             QPacketHelperKt.sendMessage(arr.toString(), peer, true, "element", false, "")
