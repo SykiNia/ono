@@ -41,13 +41,6 @@ class QQAtLock : BaseClickableFunctionHookItem() {
             // 插入到元素列表开头
             elements.addAll(0, atElements)
         }
-        // 标记功能已启用
-        CacheConfig.setAtLockEnabled(true)
-    }
-
-    override fun onUnload() {
-        // 标记功能已禁用
-        CacheConfig.setAtLockEnabled(false)
     }
 
     private fun buildAtElements(uins: List<Long>): ArrayList<com.tencent.qqnt.kernel.nativeinterface.MsgElement> {
