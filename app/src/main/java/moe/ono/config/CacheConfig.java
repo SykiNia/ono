@@ -231,7 +231,7 @@ public class CacheConfig {
     }
 
     public static void setAtLockEnabled(boolean enabled) {
-        ONOConf.getDefaultConfig().edit()
+        ConfigManager.getDefaultConfig().edit()
             .putBoolean("atlock_enabled", enabled)
             .apply();
     }
