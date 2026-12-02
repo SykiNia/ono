@@ -708,13 +708,14 @@ object ClickableFunctionDialog {
 
         builder.setNegativeButton("关闭") { dialog: DialogInterface, _: Int -> dialog.cancel() }
 
-        checkBox.isChecked = QQAtLock.getAtLockEnabled()
+        checkBox.isChecked = item.isEnabled
 
         checkBox.setOnCheckedChangeListener { buttonView: CompoundButton?, isChecked: Boolean ->
-            ConfigManager.getDefaultConfig().edit()
-                .putBoolean("atlock_enabled", isChecked)
-                .apply()
-            QQAtLock.setAtLockEnabled(isChecked)
+            ConfigManager.dPutBoolean(
+                Constants.PrekClickableXXX + HookItemFactory.getItem(
+                    QQAtLock::class.java
+                ).path, isChecked
+            )
             item.isEnabled = isChecked
             if (isChecked) {
                 item.startLoad()

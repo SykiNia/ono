@@ -7,6 +7,7 @@ import com.tencent.qqnt.kernel.nativeinterface.TextElement
 import de.robv.android.xposed.XC_MethodHook
 import moe.ono.config.CacheConfig
 import moe.ono.config.ConfigManager
+import moe.ono.config.Constants
 import moe.ono.config.ONOConf
 import moe.ono.hooks._base.BaseClickableFunctionHookItem
 import moe.ono.hooks._core.annotation.HookItem
@@ -74,6 +75,8 @@ class QQAtLock : BaseClickableFunctionHookItem() {
     }
 
     companion object {
+        private const val PATH = "聊天与消息/@锁头"
+
         @JvmStatic
         fun getAtLockUins(): List<Long> {
             val raw = ONOConf.getString("global", "atlock_uins", "")
@@ -83,21 +86,19 @@ class QQAtLock : BaseClickableFunctionHookItem() {
 
         @JvmStatic
         fun setAtLockUins(uins: List<Long>) {
-            ConfigManager.getDefaultConfig().edit()
+            ONOConf.getDefaultConfig().edit()
                 .putString("atlock_uins", uins.joinToString(","))
                 .apply()
         }
 
         @JvmStatic
-        fun getAtLockEnabled(): Boolean {
-            return ONOConf.getBoolean("global", "atlock_enabled", false)
+        fun isEnabled(): Boolean {
+            return ConfigManager.dGetBoolean(Constants.PrekClickableXXX + PATH)
         }
 
         @JvmStatic
-        fun setAtLockEnabled(enabled: Boolean) {
-            ConfigManager.getDefaultConfig().edit()
-                .putBoolean("atlock_enabled", enabled)
-                .apply()
+        fun setEnabled(enabled: Boolean) {
+            ConfigManager.dPutBoolean(Constants.PrekClickableXXX + PATH, enabled)
         }
     }
 }
