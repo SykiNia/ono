@@ -7,7 +7,7 @@ import com.tencent.qqnt.kernel.nativeinterface.TextElement
 import de.robv.android.xposed.XC_MethodHook
 import moe.ono.config.CacheConfig
 import moe.ono.config.ConfigManager
-import moe.ono.config.Constants
+import moe.ono.constants.Constants
 import moe.ono.config.ONOConf
 import moe.ono.hooks._base.BaseClickableFunctionHookItem
 import moe.ono.hooks._core.annotation.HookItem
