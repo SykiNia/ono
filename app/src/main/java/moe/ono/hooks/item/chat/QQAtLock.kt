@@ -5,10 +5,8 @@ import android.text.TextUtils
 import com.tencent.qqnt.kernel.nativeinterface.MsgElement
 import com.tencent.qqnt.kernel.nativeinterface.TextElement
 import de.robv.android.xposed.XC_MethodHook
-import moe.ono.config.CacheConfig
 import moe.ono.config.ConfigManager
-import moe.ono.constants.Constants
-import moe.ono.config.ONOConf
+import moe.ono.config.Constants
 import moe.ono.hooks._base.BaseClickableFunctionHookItem
 import moe.ono.hooks._core.annotation.HookItem
 import moe.ono.hooks.base.api.QQSendMsgListener
@@ -76,19 +74,18 @@ class QQAtLock : BaseClickableFunctionHookItem() {
 
     companion object {
         private const val PATH = "聊天与消息/@锁头"
+        private const val UIN_KEY = "atlock_uins"
 
         @JvmStatic
         fun getAtLockUins(): List<Long> {
-            val raw = ONOConf.getString("global", "atlock_uins", "")
+            val raw = ConfigManager.dGetString(Constants.PrekCfgXXX + UIN_KEY, "")
             if (raw.isBlank()) return emptyList()
             return raw.split(",").mapNotNull { it.trim().toLongOrNull() }
         }
 
         @JvmStatic
         fun setAtLockUins(uins: List<Long>) {
-            ConfigManager.getDefaultConfig().edit()
-                .putString("atlock_uins", uins.joinToString(","))
-                .apply()
+            ConfigManager.dPutString(Constants.PrekCfgXXX + UIN_KEY, uins.joinToString(","))
         }
 
         @JvmStatic
