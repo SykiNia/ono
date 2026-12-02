@@ -6,12 +6,13 @@ import com.tencent.qqnt.kernel.nativeinterface.MsgElement
 import com.tencent.qqnt.kernel.nativeinterface.TextElement
 import de.robv.android.xposed.XC_MethodHook
 import moe.ono.config.ConfigManager
-import moe.ono.constants.Constants
+import moe.ono.config.Constants
 import moe.ono.hooks._base.BaseClickableFunctionHookItem
 import moe.ono.hooks._core.annotation.HookItem
 import moe.ono.hooks.base.api.QQSendMsgListener
 import moe.ono.hooks._core.factory.HookItemFactory
 import moe.ono.hooks.base.api.QQMsgRespHandler
+import moe.ono.hooks.protocol.QPacketHelperKt
 import moe.ono.util.AppRuntimeHelper
 import moe.ono.util.Logger
 import moe.ono.util.Session
@@ -32,7 +33,7 @@ class QQAtLock : BaseClickableFunctionHookItem() {
             val uins = getAtLockUins()
             if (uins.isEmpty()) return@listener
 
-            // 只在群聊生效 - 使用 Session 获取当前会话类型
+            // 只在群聊生效
             val chatType = Session.getCurrentChatType()
             if (chatType != 2) return@listener // 2 = GROUP
 
@@ -49,43 +50,23 @@ class QQAtLock : BaseClickableFunctionHookItem() {
                 }
             }
 
-            // 构建 @ 元素数组
-            val atElements = buildAtElements(uins, uinToNtUid)
-            if (atElements.isEmpty()) return@listener
+            // 构建 JSON 数组，完全复刻「艾特全体」的结构
+            val arr = StringBuilder("[")
+            var first = true
+            for (uin in getAtLockUins()) {
+                val hex = String.format("00010000000000%08X0000", uin)
+                if (!first) arr.append(',')
+                first = false
+                arr.append("{\"1\":{\"1\":\"\",\"3\":\"hex->\").append(hex)
+                        .append("\",\"12\":{\"3\":2,\"4\":").append(uin)
+                        .append(",\"5\":0,\"9\":\"\")  // 1.12.9 空字符串
+                        .append("\",\"11\":0}}}")
+            }
+            arr.append(']')
 
-            // 插入到元素列表开头
-            elements.addAll(0, atElements)
-        }
-    }
-
-    private fun buildAtElements(uins: List<Long>, uinToNtUid: Map<Long, String>): ArrayList<com.tencent.qqnt.kernel.nativeinterface.MsgElement> {
-        val result = ArrayList<com.tencent.qqnt.kernel.nativeinterface.MsgElement>()
-        for (uin in uins) {
-            val elem = createAtElement(uin, uinToNtUid[uin] ?: "")
-            if (elem != null) result.add(elem)
-        }
-        return result
-    }
-
-    private fun createAtElement(uin: Long, ntUid: String): com.tencent.qqnt.kernel.nativeinterface.MsgElement? {
-        return try {
-            // 创建 TextElement 并设置 @ 相关字段
-            val textElement = TextElement()
-            textElement.setContent("")           // 内容为空
-            textElement.setAtUid(uin)            // 设置 @ 的目标 UIN
-            textElement.setAtType(2)             // 2 = @ 成员
-            // 1.12.9 设为空字符串
-            textElement.setAtNtUid("")
-            textElement.setAtType(2)             // 确保类型正确
-
-            // 创建 MsgElement，elementType = 1 (文本)
-            val msgElement = com.tencent.qqnt.kernel.nativeinterface.MsgElement()
-            msgElement.setElementType(1)
-            msgElement.setTextElement(textElement)
-            msgElement
-        } catch (e: Exception) {
-            Logger.e("QQAtLock: ${e.message}", e)
-            null
+            val peer = Session.getCurrentPeerID()
+            QPacketHelperKt.sendMessage(arr.toString(), peer, true, "element", false, "")
+            return@listener // 拦截原消息，只发 @ 包
         }
     }
 
