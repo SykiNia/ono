@@ -74,9 +74,8 @@ class QQAtLock : BaseClickableFunctionHookItem() {
             textElement.setContent("")           // 内容为空
             textElement.setAtUid(uin)            // 设置 @ 的目标 UIN
             textElement.setAtType(2)             // 2 = @ 成员
-            if (ntUid.isNotBlank()) {
-                textElement.setAtNtUid(ntUid)    // 设置 NT UID (u_xxx 格式)
-            }
+            // 1.12.9 设为空字符串
+            textElement.setAtNtUid("")
             textElement.setAtType(2)             // 确保类型正确
 
             // 创建 MsgElement，elementType = 1 (文本)
