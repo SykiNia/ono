@@ -86,7 +86,7 @@ class QQAtLock : BaseClickableFunctionHookItem() {
 
         @JvmStatic
         fun setAtLockUins(uins: List<Long>) {
-            ONOConf.getDefaultConfig().edit()
+            ConfigManager.getDefaultConfig().edit()
                 .putString("atlock_uins", uins.joinToString(","))
                 .apply()
         }
