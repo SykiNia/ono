@@ -57,10 +57,10 @@ class QQAtLock : BaseClickableFunctionHookItem() {
                 val hex = String.format("00010000000000%08X0000", uin)
                 if (!first) arr.append(',')
                 first = false
-                arr.append("{\"1\":{\"1\":\"\",\"3\":\"hex->\").append(hex)
-                        .append("\",\"12\":{\"3\":2,\"4\":").append(uin)
-                        .append(",\"5\":0,\"9\":\"\")  // 1.12.9 空字符串
-                        .append("\",\"11\":0}}}")
+                arr.append("""{"1":{"1":"","3":"hex->""").append(hex)
+                        .append(""","12":{"3":2,"4":").append(uin)
+                        .append(","5":0,"9":"")  // 1.12.9 空字符串
+                        .append(","11":0}}}")
             }
             arr.append(']')
 
