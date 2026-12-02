@@ -7,7 +7,7 @@ import com.tencent.qqnt.kernel.nativeinterface.TextElement
 import de.robv.android.xposed.XC_MethodHook
 import moe.ono.config.CacheConfig
 import moe.ono.config.ConfigManager
-import moe.ono.constants.Constants
+import moe.ono.config.Constants
 import moe.ono.config.ONOConf
 import moe.ono.hooks._base.BaseClickableFunctionHookItem
 import moe.ono.hooks._core.annotation.HookItem
@@ -27,7 +27,7 @@ class QQAtLock : BaseClickableFunctionHookItem() {
     @Throws(Throwable::class)
     override fun entry(classLoader: ClassLoader) {
         QQSendMsgListener.listeners.add listener@ { param, elements ->
-            if (!isEnabled()) return@listener
+            if (!getAtLockEnabled()) return@listener
 
             val uins = getAtLockUins()
             if (uins.isEmpty()) return@listener
@@ -92,12 +92,12 @@ class QQAtLock : BaseClickableFunctionHookItem() {
         }
 
         @JvmStatic
-        fun isEnabled(): Boolean {
+        fun getAtLockEnabled(): Boolean {
             return ConfigManager.dGetBoolean(Constants.PrekClickableXXX + PATH)
         }
 
         @JvmStatic
-        fun setEnabled(enabled: Boolean) {
+        fun setAtLockEnabled(enabled: Boolean) {
             ConfigManager.dPutBoolean(Constants.PrekClickableXXX + PATH, enabled)
         }
     }
