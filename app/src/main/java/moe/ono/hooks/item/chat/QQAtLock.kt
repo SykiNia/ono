@@ -6,7 +6,7 @@ import com.tencent.qqnt.kernel.nativeinterface.MsgElement
 import com.tencent.qqnt.kernel.nativeinterface.TextElement
 import de.robv.android.xposed.XC_MethodHook
 import moe.ono.config.ConfigManager
-import moe.ono.config.Constants
+import moe.ono.constants.Constants
 import moe.ono.hooks._base.BaseClickableFunctionHookItem
 import moe.ono.hooks._core.annotation.HookItem
 import moe.ono.hooks.base.api.QQSendMsgListener
