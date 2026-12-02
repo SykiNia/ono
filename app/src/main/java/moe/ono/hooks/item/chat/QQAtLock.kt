@@ -6,7 +6,7 @@ import com.tencent.qqnt.kernel.nativeinterface.MsgElement
 import com.tencent.qqnt.kernel.nativeinterface.TextElement
 import de.robv.android.xposed.XC_MethodHook
 import moe.ono.config.ConfigManager
-import moe.ono.constants.Constants
+import moe.ono.config.Constants
 import moe.ono.hooks._base.BaseClickableFunctionHookItem
 import moe.ono.hooks._core.annotation.HookItem
 import moe.ono.hooks.base.api.QQSendMsgListener
@@ -16,6 +16,7 @@ import moe.ono.util.AppRuntimeHelper
 import moe.ono.util.Logger
 import moe.ono.util.Session
 import moe.ono.util.Utils
+import moe.ono.bridge.ntapi.RelationNTUinAndUidApi
 import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -35,8 +36,21 @@ class QQAtLock : BaseClickableFunctionHookItem() {
             val chatType = Session.getCurrentChatType()
             if (chatType != 2) return@listener // 2 = GROUP
 
+            // 预先解析所有 UIN 对应的 NT UID
+            val uinToNtUid = mutableMapOf<Long, String>()
+            for (uin in uins) {
+                try {
+                    val ntUid = RelationNTUinAndUidApi.getUidFromUin(uin.toString())
+                    if (!ntUid.isNullOrBlank()) {
+                        uinToNtUid[uin] = ntUid
+                    }
+                } catch (e: Exception) {
+                    Logger.e("QQAtLock", "getUidFromUin failed for $uin", e)
+                }
+            }
+
             // 构建 @ 元素数组
-            val atElements = buildAtElements(uins)
+            val atElements = buildAtElements(uins, uinToNtUid)
             if (atElements.isEmpty()) return@listener
 
             // 插入到元素列表开头
@@ -44,23 +58,26 @@ class QQAtLock : BaseClickableFunctionHookItem() {
         }
     }
 
-    private fun buildAtElements(uins: List<Long>): ArrayList<com.tencent.qqnt.kernel.nativeinterface.MsgElement> {
+    private fun buildAtElements(uins: List<Long>, uinToNtUid: Map<Long, String>): ArrayList<com.tencent.qqnt.kernel.nativeinterface.MsgElement> {
         val result = ArrayList<com.tencent.qqnt.kernel.nativeinterface.MsgElement>()
         for (uin in uins) {
-            val elem = createAtElement(uin)
+            val elem = createAtElement(uin, uinToNtUid[uin] ?: "")
             if (elem != null) result.add(elem)
         }
         return result
     }
 
-    private fun createAtElement(uin: Long): com.tencent.qqnt.kernel.nativeinterface.MsgElement? {
+    private fun createAtElement(uin: Long, ntUid: String): com.tencent.qqnt.kernel.nativeinterface.MsgElement? {
         return try {
             // 创建 TextElement 并设置 @ 相关字段
             val textElement = TextElement()
             textElement.setContent("")           // 内容为空
             textElement.setAtUid(uin)            // 设置 @ 的目标 UIN
             textElement.setAtType(2)             // 2 = @ 成员
-            // atNtUid 如果有的话可以设置，这里暂不设置
+            if (ntUid.isNotBlank()) {
+                textElement.setAtNtUid(ntUid)    // 设置 NT UID (u_xxx 格式)
+            }
+            textElement.setAtType(2)             // 确保类型正确
 
             // 创建 MsgElement，elementType = 1 (文本)
             val msgElement = com.tencent.qqnt.kernel.nativeinterface.MsgElement()
