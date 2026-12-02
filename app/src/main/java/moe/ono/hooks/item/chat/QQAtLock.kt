@@ -6,20 +6,17 @@ import com.tencent.qqnt.kernel.nativeinterface.MsgElement
 import com.tencent.qqnt.kernel.nativeinterface.TextElement
 import de.robv.android.xposed.XC_MethodHook
 import moe.ono.config.ConfigManager
-import moe.ono.constants.Constants
+import moe.ono.config.Constants
 import moe.ono.hooks._base.BaseClickableFunctionHookItem
 import moe.ono.hooks._core.annotation.HookItem
 import moe.ono.hooks.base.api.QQSendMsgListener
 import moe.ono.hooks._core.factory.HookItemFactory
 import moe.ono.hooks.base.api.QQMsgRespHandler
-import moe.ono.hooks.protocol.QPacketHelperKt
 import moe.ono.util.AppRuntimeHelper
 import moe.ono.util.Logger
 import moe.ono.util.Session
 import moe.ono.util.Utils
 import moe.ono.bridge.ntapi.RelationNTUinAndUidApi
-import org.json.JSONArray
-import org.json.JSONObject
 import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -52,28 +49,24 @@ class QQAtLock : BaseClickableFunctionHookItem() {
                 }
             }
 
-            // 构建 JSON 数组，完全复刻「艾特全体」的结构
-            val arr = JSONArray()
+            // 直接构造 TextElement + MsgElement，模仿「艾特全体」的结构
+            val atElements = ArrayList<com.tencent.qqnt.kernel.nativeinterface.MsgElement>()
             for (uin in getAtLockUins()) {
-                val hex = String.format("00010000000000%08X0000", uin)
-                val elem = JSONObject()
-                val inner1 = JSONObject()
-                inner1.put("1", "")
-                inner1.put("3", "hex->$hex")
-                val inner12 = JSONObject()
-                inner12.put("3", 2)
-                inner12.put("4", uin)
-                inner12.put("5", 0)
-                inner12.put("9", "")
-                inner12.put("11", 0)
-                inner1.put("12", inner12)
-                elem.put("1", inner1)
-                arr.put(elem)
+                val textElement = TextElement()
+                textElement.setContent("")           // 1.1 = 空
+                textElement.setAtUid(uin)            // 1.3 = atUid (uin)
+                textElement.setAtType(2)             // 1.2 = 2 (@成员)
+                // 1.5 (atNtUid) 留空，不设置
+
+                val msgElement = com.tencent.qqnt.kernel.nativeinterface.MsgElement()
+                msgElement.setElementType(1)  // 文本元素
+                msgElement.setTextElement(textElement)
+                atElements.add(msgElement)
             }
 
-            val peer = Session.getCurrentPeerID()
-            QPacketHelperKt.sendMessage(arr.toString(), peer, true, "element", false, "")
-            return@listener // 拦截原消息，只发 @ 包
+            if (atElements.isNotEmpty()) {
+                elements.addAll(0, atElements)
+            }
         }
     }
 
