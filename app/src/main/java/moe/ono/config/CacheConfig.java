@@ -230,6 +230,16 @@ public class CacheConfig {
 
     }
 
+    public static void setAtLockEnabled(boolean enabled) {
+        ONOConf.getDefaultConfig().edit()
+            .putBoolean("atlock_enabled", enabled)
+            .apply();
+    }
+
+    public static boolean getAtLockEnabled() {
+        return ONOConf.getBoolean("global", "atlock_enabled", false);
+    }
+
     public static class PbSendMsgPacket {
         private final String content;
         private final String peerid;

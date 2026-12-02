@@ -22,41 +22,36 @@ import java.util.concurrent.atomic.AtomicInteger
 @HookItem(path = "聊天与消息/@锁头", description = "开启后每条发出的消息（文字、图片、表情等）都会自动艾特指定的人\n在弹窗中配置 uin（QQ号），多个用英文逗号分隔\n* 仅群聊生效")
 class QQAtLock : BaseClickableFunctionHookItem() {
 
-    private val listenerHandle = AtomicInteger(0)
-
     @Throws(Throwable::class)
     override fun entry(classLoader: ClassLoader) {
-        val handle = listenerHandle.incrementAndGet()
-        QQSendMsgListener.listeners.add { param, elements ->
-            if (!isEnabled()) return@listeners
+        QQSendMsgListener.listeners.add listener@ { param, elements ->
+            if (!isEnabled()) return@listener
 
             val uins = getAtLockUins()
-            if (uins.isEmpty()) return@listeners
+            if (uins.isEmpty()) return@listener
 
             // 只在群聊生效
-            val chatType = param.args[1] as? Int ?: return@listeners
-            if (chatType != 2) return@listeners // 2 = GROUP
+            val chatType = param.args[1] as? Int ?: return@listener
+            if (chatType != 2) return@listener // 2 = GROUP
 
             // 构建 @ 元素数组
             val atElements = buildAtElements(uins)
-            if (atElements.isEmpty()) return@listeners
+            if (atElements.isEmpty()) return@listener
 
             // 插入到元素列表开头
             elements.addAll(0, atElements)
         }
-        CacheConfig.setAtLockListenerHandle(handle)
+        // 标记功能已启用
+        CacheConfig.setAtLockEnabled(true)
     }
 
     override fun onUnload() {
-        val handle = CacheConfig.getAtLockListenerHandle()
-        if (handle > 0 && handle <= QQSendMsgListener.listeners.size) {
-            QQSendMsgListener.listeners.remove(handle - 1)
-        }
-        CacheConfig.setAtLockListenerHandle(0)
+        // 标记功能已禁用
+        CacheConfig.setAtLockEnabled(false)
     }
 
-    private fun buildAtElements(uins: List<Long>): ArrayList<MsgElement> {
-        val result = ArrayList<MsgElement>()
+    private fun buildAtElements(uins: List<Long>): ArrayList<com.tencent.qqnt.kernel.nativeinterface.MsgElement> {
+        val result = ArrayList<com.tencent.qqnt.kernel.nativeinterface.MsgElement>()
         for (uin in uins) {
             val elem = createAtElement(uin)
             if (elem != null) result.add(elem)
@@ -64,7 +59,7 @@ class QQAtLock : BaseClickableFunctionHookItem() {
         return result
     }
 
-    private fun createAtElement(uin: Long): MsgElement? {
+    private fun createAtElement(uin: Long): com.tencent.qqnt.kernel.nativeinterface.MsgElement? {
         return try {
             // 创建 TextElement 并设置 @ 相关字段
             val textElement = TextElement()
@@ -74,12 +69,12 @@ class QQAtLock : BaseClickableFunctionHookItem() {
             // atNtUid 如果有的话可以设置，这里暂不设置
 
             // 创建 MsgElement，elementType = 1 (文本)
-            val msgElement = MsgElement()
+            val msgElement = com.tencent.qqnt.kernel.nativeinterface.MsgElement()
             msgElement.setElementType(1)
             msgElement.setTextElement(textElement)
             msgElement
         } catch (e: Exception) {
-            Logger.e("QQAtLock", "createAtElement failed", e)
+            Logger.e("QQAtLock", e)
             null
         }
     }

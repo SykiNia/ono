@@ -711,7 +711,7 @@ object ClickableFunctionDialog {
         checkBox.isChecked = QQAtLock.isEnabled()
 
         checkBox.setOnCheckedChangeListener { buttonView: CompoundButton?, isChecked: Boolean ->
-            ONOConf.getDefaultConfig().edit()
+            ConfigManager.getDefaultConfig().edit()
                 .putBoolean("atlock_enabled", isChecked)
                 .apply()
             item.isEnabled = isChecked
