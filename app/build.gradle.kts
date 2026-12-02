@@ -167,6 +167,7 @@ kotlin {
     sourceSets.main {
         kotlin.srcDir(File(rootDir, "libs/util/ezxhelper/src/main/java"))
         kotlin.srcDir("src/main/java")
+        kotlin.srcDir("src/main/kotlin")
     }
 }
 
