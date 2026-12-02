@@ -89,10 +89,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.lang.reflect.Method;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPOutputStream;
+
+import com.tencent.qqnt.kernel.nativeinterface.GroupMemberListResult;
+import com.tencent.qqnt.kernel.nativeinterface.IGroupMemberListCallback;
+import com.tencent.qqnt.kernel.nativeinterface.MemberInfo;
 
 import moe.ono.R;
 import moe.ono.bridge.Nt_kernel_bridge;
@@ -100,7 +105,9 @@ import moe.ono.bridge.kernelcompat.ContactCompat;
 import moe.ono.hooks.base.api.QQMsgRespHandler;
 import moe.ono.hooks.protocol.QPacketHelperKt;
 import moe.ono.hooks.base.util.Toasts;
+import moe.ono.config.CacheConfig;
 import moe.ono.util.AppRuntimeHelper;
+import moe.ono.util.ContextUtils;
 import moe.ono.ui.CommonContextWrapper;
 import moe.ono.util.Logger;
 import moe.ono.util.SafUtils;
@@ -140,6 +147,7 @@ public class PacketHelperDialog extends BottomPopupView {
     private static EditText etFileDelay;        // 每行之间的延迟 (ms)
     private static MaterialCheckBox cbFileLoop; // 是否循环
     private static Button btnFilePath;          // 保存的路径
+    private static Button btnAtAll;             // 艾特全体
     private static LinearLayout jsonToolsBar;   // 格式化 / 全屏编辑 那一行
 
     private static Dialog path_dialog = null;   // 保存的路径的 dialog
@@ -243,6 +251,7 @@ public class PacketHelperDialog extends BottomPopupView {
             etFileDelay = findViewById(R.id.file_delay);
             cbFileLoop = findViewById(R.id.cb_file_loop);
             btnFilePath = findViewById(R.id.btn_file_path);
+            btnAtAll = findViewById(R.id.btn_at_all);
             jsonToolsBar = findViewById(R.id.json_tools_bar);
 
             // 延迟只让填数字
@@ -332,6 +341,8 @@ public class PacketHelperDialog extends BottomPopupView {
             mRgTextSendBy.setOnCheckedChangeListener((group, checkedId) -> applyTextSendMode());
 
             btnFilePath.setOnClickListener(v -> showPresetPathDialog());
+
+            btnAtAll.setOnClickListener(v -> showAtAllDialog());
 
 
             mRgSendType.setOnCheckedChangeListener((group, checkedId) -> {
@@ -846,8 +857,11 @@ public class PacketHelperDialog extends BottomPopupView {
     private void applySendTypeVisibility(String send_type) {
         mRgTextSendBy.setVisibility(send_type.equals("text") ? VISIBLE : GONE);
         if (send_type.equals("text")) {
+            mRgSendBy.setVisibility(GONE);          // text 模式不显示 elem 的子模式行
             applyTextSendMode();
         } else {
+            mRgSendBy.setVisibility(send_type.equals("element") ? VISIBLE : GONE);
+            btnAtAll.setVisibility(send_type.equals("element") ? VISIBLE : GONE);
             textFileConfig.setVisibility(GONE);
             editText.setVisibility(VISIBLE);
             jsonToolsBar.setVisibility(VISIBLE);
@@ -1049,9 +1063,115 @@ public class PacketHelperDialog extends BottomPopupView {
     private void reopenFileDialog() {
         try {
             reopenFileMode = true;
-            createView(dialogActivity, dialogContext, "");
+            // 等 dismiss 的动画和 blur 清理跑完再重开，避免 blur 竞争把面板搞花
+            handler.postDelayed(() -> {
+                try {
+                    Activity act = null;
+                    Context ctx = dialogContext;
+                    try {
+                        act = ContextUtils.getCurrentActivity();
+                        if (act != null) ctx = act;
+                    } catch (Throwable ignored) {
+                    }
+                    fadeOutAndClearBlur(decorView);
+                    createView(act, ctx, "");
+                } catch (Exception e) {
+                    Logger.e("重开面板失败", e);
+                }
+            }, 400);
         } catch (Exception e) {
             Logger.e("重开面板失败", e);
+        }
+    }
+
+    /**
+     * 艾特全体：MD3 弹窗，仅成员 / 全体 两种范围
+     */
+    private void showAtAllDialog() {
+        if (chatType != GROUP) {
+            Toasts.error(getContext(), "只在群聊里能用");
+            return;
+        }
+
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(getContext());
+        builder.setTitle("是否发送@全体包？");
+        builder.setNeutralButton("取消", (d, w) -> d.dismiss());
+        builder.setNegativeButton("仅成员", (d, w) -> fetchAndSendAtAll(false));
+        builder.setPositiveButton("全体", (d, w) -> fetchAndSendAtAll(true));
+        builder.show();
+    }
+
+    /**
+     * 拉群成员，合成 @ 元素数组，一个包发出去
+     */
+    private void fetchAndSendAtAll(boolean includeAdminOwner) {
+        Object session = CacheConfig.getIQQntWrapperSessionInstance();
+        if (session == null) {
+            Toasts.error(getContext(), "会话未初始化");
+            return;
+        }
+
+        try {
+            Object groupService = session.getClass().getMethod("getGroupService").invoke(session);
+            Method getAll = groupService.getClass().getMethod("getAllMemberList",
+                    long.class, boolean.class, IGroupMemberListCallback.class);
+            Toasts.info(getContext(), "正在拉取群成员...");
+            getAll.invoke(groupService, (long) GROUP, true, new IGroupMemberListCallback() {
+                @Override
+                public void onResult(int code, String msg, GroupMemberListResult result) {
+                    SyncUtils.runOnUiThread(() -> {
+                        try {
+                            if (result == null || result.infos == null || result.infos.isEmpty()) {
+                                Toasts.error(getContext(), "拿不到群成员");
+                                return;
+                            }
+
+                            StringBuilder arr = new StringBuilder("[");
+                            boolean first = true;
+                            int count = 0;
+
+                            for (MemberInfo m : result.infos.values()) {
+                                if (m == null || m.uid == null) continue;
+                                String role = m.role == null ? "" : m.role.toString();
+                                boolean member = "MEMBER".equals(role);
+                                boolean admin = "ADMIN".equals(role);
+                                boolean owner = "OWNER".equals(role);
+
+                                if (includeAdminOwner) {
+                                    if (!(member || admin || owner)) continue;
+                                } else {
+                                    if (!member) continue;
+                                }
+
+                                // 0001 0000 0000 00 <uin 4B BE> 0000
+                                String hex = String.format("00010000000000%08X0000", m.uin);
+                                if (!first) arr.append(',');
+                                first = false;
+                                count++;
+                                arr.append("{\"1\":{\"1\":\"\",\"3\":\"hex->").append(hex)
+                                        .append("\",\"12\":{\"3\":2,\"4\":").append(m.uin)
+                                        .append(",\"5\":0,\"9\":\"").append(m.uid == null ? "" : m.uid)
+                                        .append("\",\"11\":0}}}");
+                            }
+                            arr.append(']');
+
+                            if (count == 0) {
+                                Toasts.info(getContext(), "没有符合的成员");
+                                return;
+                            }
+
+                            QPacketHelperKt.sendMessage(arr.toString(), getCurrentPeerID(), true, "element", false, "");
+                            Toasts.success(getContext(), "已发送 " + count + " 个@包");
+                        } catch (Exception e) {
+                            Logger.e("艾特全体失败", e);
+                            Toasts.error(getContext(), "发送失败");
+                        }
+                    });
+                }
+            });
+        } catch (Exception e) {
+            Logger.e("艾特全体失败", e);
+            Toasts.error(getContext(), "拉取群成员失败");
         }
     }
 
