@@ -6,7 +6,7 @@ import com.tencent.qqnt.kernel.nativeinterface.MsgElement
 import com.tencent.qqnt.kernel.nativeinterface.TextElement
 import de.robv.android.xposed.XC_MethodHook
 import moe.ono.config.ConfigManager
-import moe.ono.constants.Constants
+import moe.ono.config.Constants
 import moe.ono.hooks._base.BaseClickableFunctionHookItem
 import moe.ono.hooks._core.annotation.HookItem
 import moe.ono.hooks.base.api.QQSendMsgListener
@@ -14,6 +14,7 @@ import moe.ono.hooks._core.factory.HookItemFactory
 import moe.ono.hooks.base.api.QQMsgRespHandler
 import moe.ono.util.AppRuntimeHelper
 import moe.ono.util.Logger
+import moe.ono.util.Session
 import moe.ono.util.Utils
 import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicInteger
@@ -30,8 +31,8 @@ class QQAtLock : BaseClickableFunctionHookItem() {
             val uins = getAtLockUins()
             if (uins.isEmpty()) return@listener
 
-            // 只在群聊生效
-            val chatType = param.args[1] as? Int ?: return@listener
+            // 只在群聊生效 - 使用 Session 获取当前会话类型
+            val chatType = Session.getCurrentChatType()
             if (chatType != 2) return@listener // 2 = GROUP
 
             // 构建 @ 元素数组
