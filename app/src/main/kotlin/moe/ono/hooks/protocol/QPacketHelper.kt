@@ -2,7 +2,7 @@
  * @author FangYan
  * ctime: 2024-10-21
  *
- * QPacketHelper.kt – build JSON → Map<Int,Any> → Protobuf bytes, then send.
+ * QPacketHelper.kt - build JSON -> Map<Int,Any> -> Protobuf bytes, then send.
  */
 package moe.ono.hooks.protocol
 
@@ -20,15 +20,15 @@ import java.io.ByteArrayOutputStream
 import kotlin.random.Random
 import kotlin.random.nextUInt
 
-/* ───────────────────────────────────────────── */
-/* ─────────────── Public helpers ────────────── */
-/* ───────────────────────────────────────────── */
+/* --------------------------------------------- */
+/* --------------- Public helpers -------------- */
+/* --------------------------------------------- */
 
 /**
  * Sends a message by constructing a JSON payload, encoding it to Protobuf,
  * and sending it via QQInterfaces.
  *
- * @param content    JSON string (the “element” block or other types later)
+ * @param content    JSON string (the "element" block or other types later)
  * @param id         QQ-uid / Group-uin
  * @param isGroupMsg true if group message
  * @param type       currently only `"element"`
@@ -48,7 +48,7 @@ fun sendMessage(
     try {
         var pbJson: JsonObject = buildBasePbContent(id, isGroupMsg)
 
-        /* ── patch message element list ── */
+        /* -- patch message element list -- */
         when (type) {
             "element" -> {
                 Log.d("$TAG!pbcontent", content)
@@ -110,16 +110,16 @@ fun sendMessage(
 fun sendPacket(cmd: String, content: String) =
     QQInterfaces.sendBuffer(cmd, true, buildMessage(content))
 
-/** JSON string → protobuf bytes. */
+/** JSON string -> protobuf bytes. */
 fun buildMessage(content: String): ByteArray {
     val json = Json { ignoreUnknownKeys = true }
     val element = json.parseToJsonElement(content)
     return encodeMessage(parseJsonToMap(element))
 }
 
-/* ───────────────────────────────────────────── */
-/* ───────────── internal builders ───────────── */
-/* ───────────────────────────────────────────── */
+/* --------------------------------------------- */
+/* ------------- internal builders ------------- */
+/* --------------------------------------------- */
 
 fun buildBasePbContent(id: String, isGroupMsg: Boolean): JsonObject = buildJsonObject {
     putJsonObject("1") {
@@ -141,9 +141,9 @@ fun buildBasePbContent(id: String, isGroupMsg: Boolean): JsonObject = buildJsonO
     }
 }
 
-/* ───────────────────────────────────────────── */
-/* ───────────── Protobuf encoding ───────────── */
-/* ───────────────────────────────────────────── */
+/* --------------------------------------------- */
+/* ------------- Protobuf encoding ------------- */
+/* --------------------------------------------- */
 
 fun encodeMessage(obj: Map<Int, Any>): ByteArray =
     ByteArrayOutputStream().use { baos ->
@@ -204,9 +204,9 @@ private fun encodeMapToProtobuf(
     }
 }
 
-/* ───────────────────────────────────────────── */
-/* ─────────────── JSON → Map<Int,Any> ───────── */
-/* ───────────────────────────────────────────── */
+/* --------------------------------------------- */
+/* --------------- JSON -> Map<Int,Any> --------- */
+/* --------------------------------------------- */
 
 fun parseJsonToMap(
     jsonElement: JsonElement,
@@ -259,9 +259,9 @@ fun parseJsonToMap(
     return out
 }
 
-/* ───────────────────────────────────────────── */
-/* ──────────────── utilities ────────────────── */
-/* ───────────────────────────────────────────── */
+/* --------------------------------------------- */
+/* ---------------- utilities ------------------ */
+/* --------------------------------------------- */
 
 private fun primitiveOf(p: JsonPrimitive): Any =
     when {
