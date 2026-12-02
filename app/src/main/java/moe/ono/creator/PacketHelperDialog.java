@@ -1163,7 +1163,7 @@ public class PacketHelperDialog extends BottomPopupView {
                                 count++;
                                 arr.append("{\"1\":{\"1\":\"\",\"3\":\"hex->").append(hex)
                                         .append("\",\"12\":{\"3\":2,\"4\":").append(m.uin)
-                                        .append(",\"5\":0,\"9\":\"").append(m.uid == null ? "" : m.uid)
+                                        
                                         .append("\",\"11\":0}}}");
                             }
                             arr.append(']');
