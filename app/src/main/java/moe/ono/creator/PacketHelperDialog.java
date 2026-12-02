@@ -1106,23 +1106,36 @@ public class PacketHelperDialog extends BottomPopupView {
      */
     private void fetchAndSendAtAll(boolean includeAdminOwner) {
         Object session = CacheConfig.getIQQntWrapperSessionInstance();
+        Logger.d("艾特全体", "session=" + session);
         if (session == null) {
             Toasts.error(getContext(), "会话未初始化");
             return;
         }
 
         try {
-            Object groupService = session.getClass().getMethod("getGroupService").invoke(session);
+            Method gsMethod = session.getClass().getMethod("getGroupService");
+            Logger.d("艾特全体", "getGroupService method: " + gsMethod);
+            Object groupService = gsMethod.invoke(session);
+            Logger.d("艾特全体", "groupService: " + groupService);
             Method getAll = groupService.getClass().getMethod("getAllMemberList",
                     long.class, boolean.class, IGroupMemberListCallback.class);
+            // peer 是群 UIN 字符串，群消息里 getCurrentPeerID() 返回群 UIN
+            long groupUin = Long.parseLong(getCurrentPeerID());
             Toasts.info(getContext(), "正在拉取群成员...");
-            getAll.invoke(groupService, (long) GROUP, true, new IGroupMemberListCallback() {
+            getAll.invoke(groupService, groupUin, true, new IGroupMemberListCallback() {
                 @Override
                 public void onResult(int code, String msg, GroupMemberListResult result) {
+                    Logger.d("艾特全体", "code=" + code + " msg=" + msg + " finish=" + (result != null ? result.finish : "null") + " infos=" + (result != null && result.infos != null ? result.infos.size() : "null"));
                     SyncUtils.runOnUiThread(() -> {
                         try {
-                            if (result == null || result.infos == null || result.infos.isEmpty()) {
-                                Toasts.error(getContext(), "拿不到群成员");
+                            if (result == null) {
+                                Logger.e("艾特全体", "result 为 null");
+                                Toasts.error(getContext(), "result 为 null code=" + code + " msg=" + msg);
+                                return;
+                            }
+                            if (result.infos == null || result.infos.isEmpty()) {
+                                Logger.e("艾特全体", "infos 为空 finish=" + result.finish + " hasRobot=" + result.hasRobot);
+                                Toasts.error(getContext(), "infos 为空 code=" + code + " msg=" + msg);
                                 return;
                             }
 
