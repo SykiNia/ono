@@ -45,7 +45,7 @@ class QQAtLock : BaseClickableFunctionHookItem() {
                         uinToNtUid[uin] = ntUid
                     }
                 } catch (e: Exception) {
-                    Logger.e("QQAtLock", "getUidFromUin failed for $uin", e)
+                    Logger.e("QQAtLock: getUidFromUin failed for $uin", e)
                 }
             }
 
