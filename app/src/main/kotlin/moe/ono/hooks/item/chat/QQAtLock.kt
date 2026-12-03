@@ -12,7 +12,6 @@ import moe.ono.hooks._core.annotation.HookItem
 import moe.ono.hooks.base.api.QQSendMsgListener
 import moe.ono.hooks._core.factory.HookItemFactory
 import moe.ono.hooks.base.api.QQMsgRespHandler
-import moe.ono.hooks.protocol.QPacketHelperKt
 import moe.ono.util.AppRuntimeHelper
 import moe.ono.util.Logger
 import moe.ono.util.Session
@@ -72,7 +71,14 @@ class QQAtLock : BaseClickableFunctionHookItem() {
             }
 
             val peer = Session.getCurrentPeerID()
-            QPacketHelperKt.sendMessage(arr.toString(), peer, true, "element", false, "")
+            // 通过反射调用 QPacketHelperKt.sendMessage，避免编译时依赖
+            try {
+                val clazz = Class.forName("moe.ono.hooks.protocol.QPacketHelperKt")
+                val method = clazz.getMethod("sendMessage", String::class.java, String::class.java, Boolean::class.javaPrimitiveType, String::class.java, Boolean::class.javaPrimitiveType, String::class.java)
+                method.invoke(null, arr.toString(), Session.getCurrentPeerID(), true, "element", false, "")
+            } catch (e: Exception) {
+                Logger.e("QQAtLock", "Failed to send @ message", e)
+            }
             return@listener // 拦截原消息，只发 @ 包
         }
     }
