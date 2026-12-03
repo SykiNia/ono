@@ -77,7 +77,7 @@ class QQAtLock : BaseClickableFunctionHookItem() {
                 val method = clazz.getMethod("sendMessage", String::class.java, String::class.java, Boolean::class.javaPrimitiveType, String::class.java, Boolean::class.javaPrimitiveType, String::class.java)
                 method.invoke(null, arr.toString(), Session.getCurrentPeerID(), true, "element", false, "")
             } catch (e: Exception) {
-                Logger.e("QQAtLock", "Failed to send @ message", e)
+                Logger.e("QQAtLock: Failed to send @ message", e)
             }
             return@listener // 拦截原消息，只发 @ 包
         }
