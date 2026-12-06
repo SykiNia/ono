@@ -28,7 +28,6 @@ import moe.ono.constants.Constants
 import moe.ono.hooks._base.BaseClickableFunctionHookItem
 import moe.ono.hooks._core.factory.HookItemFactory
 import moe.ono.hooks.base.util.Toasts
-import moe.ono.hooks.item.chat.QQAtLock
 import moe.ono.hooks.item.chat.QQBubbleRedirect
 import moe.ono.hooks.item.chat.StickerPanelEntry
 import moe.ono.hooks.item.developer.QQPacketHelperEntry
@@ -675,68 +674,6 @@ object ClickableFunctionDialog {
             dialog.dismiss()
         }
 
-
-        builder.show()
-    }
-
-    fun showCFGDialogQQAtLock(item: BaseClickableFunctionHookItem, context: Context?) {
-        if (context == null) return
-        val builder = MaterialAlertDialogBuilder(context)
-        builder.setTitle("@锁头")
-
-        val layout = LinearLayout(context)
-        layout.orientation = LinearLayout.VERTICAL
-        layout.setPadding(16, 16, 16, 16)
-
-        val checkBox = MaterialCheckBox(context)
-        checkBox.text = "启用"
-
-        val textView = TextView(context)
-        textView.text = "uin（QQ号），多个用英文逗号分隔"
-        textView.setTextSize(12f)
-        textView.setTextColor(context.getColor(android.R.color.darker_gray))
-
-        val input = EditText(context)
-        input.hint = "如：3796903022,1721924146"
-        input.setText(QQAtLock.getAtLockUins().joinToString(","))
-
-        layout.addView(checkBox)
-        layout.addView(textView)
-        layout.addView(input)
-
-        builder.setView(layout)
-
-        builder.setNegativeButton("关闭") { dialog: DialogInterface, _: Int -> dialog.cancel() }
-
-        checkBox.isChecked = item.isEnabled
-
-        checkBox.setOnCheckedChangeListener { buttonView: CompoundButton?, isChecked: Boolean ->
-            ConfigManager.dPutBoolean(
-                Constants.PrekClickableXXX + HookItemFactory.getItem(
-                    QQAtLock::class.java
-                ).path, isChecked
-            )
-            QQAtLock.setAtLockEnabled(isChecked)
-            item.isEnabled = isChecked
-            if (isChecked) {
-                item.startLoad()
-            }
-        }
-
-        builder.setPositiveButton("确定") { dialog, i ->
-            val uinStr = input.text.toString().trim()
-            if (uinStr.isEmpty()) {
-                Toasts.error(context, "uin 不能为空")
-                return@setPositiveButton
-            }
-            val uins = uinStr.split(",").mapNotNull { it.trim().toLongOrNull() }
-            if (uins.isEmpty()) {
-                Toasts.error(context, "uin 格式错误")
-                return@setPositiveButton
-            }
-            QQAtLock.setAtLockUins(uins)
-            dialog.dismiss()
-        }
 
         builder.show()
     }
