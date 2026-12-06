@@ -78,19 +78,9 @@ class QQAtLock : BaseClickableFunctionHookItem() {
      * 造 @ 元素：先用客户端自己的工厂（能生成 1.3 那段 blob），失败再退回 POJO
      */
     private fun buildAtElement(uin: Long, uid: String, classLoader: ClassLoader): MsgElement? {
-        val elem = tryClientFactory(uin, uid, classLoader) ?: buildByPojo(uin, uid)
-        return elem?.also { clearAtNtUid(it) }
-    }
-
-    /**
-     * 把 1.12.9（atNtUid）置空
-     */
-    private fun clearAtNtUid(elem: MsgElement) {
-        try {
-            elem.textElement?.setAtNtUid("")
-        } catch (t: Throwable) {
-            Logger.e("QQAtLock: clearAtNtUid failed", t)
-        }
+        // 不清 1.12.9：内核是根据它打包 1.3 那段 blob 的，
+        // 清空之后 1.3 会整段消失，@ 就废了
+        return tryClientFactory(uin, uid, classLoader) ?: buildByPojo(uin, uid)
     }
 
     /**
