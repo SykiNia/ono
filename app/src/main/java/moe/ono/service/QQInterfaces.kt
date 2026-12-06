@@ -7,7 +7,6 @@ import com.tencent.common.app.AppInterface
 import com.tencent.qphone.base.remote.FromServiceMsg
 import com.tencent.qphone.base.remote.ToServiceMsg
 import moe.ono.hooks.base.util.Toasts
-import moe.ono.hooks.protocol.QAtLockInjector
 import moe.ono.reflex.getFields
 import moe.ono.reflex.getMethods
 import moe.ono.service.inject.ServletPool
@@ -64,16 +63,8 @@ abstract class QQInterfaces {
             isProto: Boolean,
             data: ByteArray,
         ) {
-            // @锁头：在字节层给 PbSendMsg 的 3.1.2 追加 @ 元素
-            val payload = if (cmd == "MessageSvc.PbSendMsg") {
-                try {
-                    QAtLockInjector.maybeInject(data)
-                } catch (t: Throwable) {
-                    data
-                }
-            } else data
             val toServiceMsg = createToServiceMsg(cmd)
-            toServiceMsg.putWupBuffer(payload)
+            toServiceMsg.putWupBuffer(data)
             toServiceMsg.addAttribute("req_pb_protocol_flag", isProto)
             sendToServiceMsg(toServiceMsg)
         }
