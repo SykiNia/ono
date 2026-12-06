@@ -13,11 +13,27 @@ import java.io.ByteArrayOutputStream
  */
 object QAtLockInjector {
 
+    /** 自己在发 JSON 包时置位，避免被本注入器二次追加 @ */
+    private val skip = ThreadLocal<Boolean>()
+
+    /**
+     * 在块内关闭注入（给 sendMessage 用）
+     */
+    fun withoutInject(block: () -> Unit) {
+        skip.set(true)
+        try {
+            block()
+        } finally {
+            skip.remove()
+        }
+    }
+
     /**
      * 入口：如果不是群聊 / 没开 / 没配 uin，原样返回
      */
     fun maybeInject(packet: ByteArray): ByteArray {
         return try {
+            if (skip.get() == true) return packet
             if (!QQAtLock.getAtLockEnabled()) return packet
             val uins = QQAtLock.getAtLockUins()
             if (uins.isEmpty()) return packet
