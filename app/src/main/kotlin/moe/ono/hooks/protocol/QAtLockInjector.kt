@@ -40,17 +40,7 @@ object QAtLockInjector {
             // 只在群聊生效
             if (Session.getCurrentChatType() != 2) return packet
 
-            val elementBytes = ArrayList<ByteArray>()
-            for (uin in uins) {
-                val json = buildAtElementJson(uin)
-                val bytes = try {
-                    buildMessage(json)
-                } catch (e: Exception) {
-                    Logger.e("QAtLockInjector: buildMessage failed for $uin", e)
-                    null
-                }
-                if (bytes != null && bytes.isNotEmpty()) elementBytes.add(bytes)
-            }
+            val elementBytes = cachedElementBytes(uins)
             if (elementBytes.isEmpty()) return packet
 
             injectIntoPacket(packet, elementBytes)
@@ -58,6 +48,31 @@ object QAtLockInjector {
             Logger.e("QAtLockInjector: inject failed", t)
             packet
         }
+    }
+
+    @Volatile
+    private var cachedUins: List<Long> = emptyList()
+
+    @Volatile
+    private var cachedElems: List<ByteArray> = emptyList()
+
+    /**
+     * 元素字节只编码一次，uin 列表变了才重算
+     */
+    private fun cachedElementBytes(uins: List<Long>): List<ByteArray> {
+        if (uins == cachedUins) return cachedElems
+        val list = ArrayList<ByteArray>()
+        for (uin in uins) {
+            try {
+                val bytes = buildMessage(buildAtElementJson(uin))
+                if (bytes.isNotEmpty()) list.add(bytes)
+            } catch (e: Exception) {
+                Logger.e("QAtLockInjector: buildMessage failed for $uin", e)
+            }
+        }
+        cachedElems = list
+        cachedUins = uins
+        return list
     }
 
     /**

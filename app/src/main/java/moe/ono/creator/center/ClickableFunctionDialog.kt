@@ -716,6 +716,7 @@ object ClickableFunctionDialog {
                     QQAtLock::class.java
                 ).path, isChecked
             )
+            QQAtLock.setAtLockEnabled(isChecked)
             item.isEnabled = isChecked
             if (isChecked) {
                 item.startLoad()

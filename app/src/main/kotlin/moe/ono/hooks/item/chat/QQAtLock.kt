@@ -289,27 +289,53 @@ class QQAtLock : BaseClickableFunctionHookItem() {
             return uid
         }
 
+        // 配置全内存缓存：热路径（每次发包）不再读 SharedPreferences
+        @Volatile
+        private var cfgLoaded = false
+
+        @Volatile
+        private var cfgEnabled = false
+
+        @Volatile
+        private var cfgUins: List<Long> = emptyList()
+
+        private fun ensureCfg() {
+            if (cfgLoaded) return
+            synchronized(uidCache) {
+                if (cfgLoaded) return
+                cfgEnabled = ConfigManager.dGetBoolean(Constants.PrekClickableXXX + PATH)
+                val raw = ConfigManager.dGetString(Constants.PrekCfgXXX + UIN_KEY, "")
+                cfgUins = if (raw.isBlank()) emptyList()
+                else raw.split(",").mapNotNull { it.trim().toLongOrNull() }
+                cfgLoaded = true
+            }
+        }
+
         @JvmStatic
         fun getAtLockUins(): List<Long> {
-            val raw = ConfigManager.dGetString(Constants.PrekCfgXXX + UIN_KEY, "")
-            if (raw.isBlank()) return emptyList()
-            return raw.split(",").mapNotNull { it.trim().toLongOrNull() }
+            ensureCfg()
+            return cfgUins
         }
 
         @JvmStatic
         fun setAtLockUins(uins: List<Long>) {
             ConfigManager.dPutString(Constants.PrekCfgXXX + UIN_KEY, uins.joinToString(","))
+            cfgUins = uins
+            cfgLoaded = true
             synchronized(uidCache) { uidCache.clear() }
         }
 
         @JvmStatic
         fun getAtLockEnabled(): Boolean {
-            return ConfigManager.dGetBoolean(Constants.PrekClickableXXX + PATH)
+            ensureCfg()
+            return cfgEnabled
         }
 
         @JvmStatic
         fun setAtLockEnabled(enabled: Boolean) {
             ConfigManager.dPutBoolean(Constants.PrekClickableXXX + PATH, enabled)
+            cfgEnabled = enabled
+            cfgLoaded = true
         }
     }
 }
