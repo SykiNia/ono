@@ -13,6 +13,9 @@ import moe.ono.hooks._base.BaseClickableFunctionHookItem
 import moe.ono.hooks._core.annotation.HookItem
 import moe.ono.hooks.base.api.QQSendMsgListener
 import moe.ono.hooks.protocol.QAtLockInjector
+import moe.ono.hooks.protocol.sendMessage
+import org.json.JSONArray
+import org.json.JSONObject
 import moe.ono.util.Logger
 import moe.ono.util.Session
 
@@ -47,11 +50,15 @@ class QQAtLock : BaseClickableFunctionHookItem() {
         }
 
         // ② 内核发送路径（输入框里的普通消息走这里）
-        QQSendMsgListener.listeners.add listener@ { _, elements ->
+        QQSendMsgListener.listeners.add listener@ { param, elements ->
             if (!getAtLockEnabled()) return@listener
             val uins = getAtLockUins()
             if (uins.isEmpty()) return@listener
             if (Session.getCurrentChatType() != 2) return@listener
+
+            // 严格模式：纯文本消息不走内核拼包，改用 JSON 通道自己发，
+            // 这样 1.12.9 可以留空，1.3 用我们自己构造的 blob
+            if (sendByJson(param, elements, uins)) return@listener
 
             val atElements = ArrayList<MsgElement>()
             for (uin in uins) {
@@ -71,6 +78,79 @@ class QQAtLock : BaseClickableFunctionHookItem() {
                 if (elements[i]?.elementType == 1) insertAt = i + 1
             }
             elements.addAll(insertAt, atElements)
+        }
+    }
+
+    /**
+     * 严格模式：纯文本消息 -> 取消内核发送，用 JSON 通道重发 [文本 + @]（9 空、1.3 自建）
+     * 返回 true 表示已经处理，调用方直接 return
+     */
+    private fun sendByJson(
+        param: de.robv.android.xposed.XC_MethodHook.MethodHookParam,
+        elements: ArrayList<MsgElement>,
+        uins: List<Long>
+    ): Boolean {
+        return try {
+            // 只处理"只有一个文本元素"的消息
+            if (elements.size != 1) return false
+            val text = elements[0]?.textElement ?: return false
+            val content = text.content ?: return false
+            if (content.isEmpty()) return false
+
+            val arr = JSONArray()
+
+            val textElem = JSONObject()
+            val textInner = JSONObject()
+            textInner.put("1", content)
+            textElem.put("1", textInner)
+            arr.put(textElem)
+
+            for (uin in uins) {
+                val hex = String.format("00010000000000%08X0000", uin)
+                val elem = JSONObject()
+                val inner1 = JSONObject()
+                inner1.put("1", "")
+                inner1.put("3", "hex->$hex")
+                val inner12 = JSONObject()
+                inner12.put("3", 2)
+                inner12.put("4", uin)
+                inner12.put("5", 0)
+                inner12.put("9", "")
+                inner12.put("11", 0)
+                inner1.put("12", inner12)
+                elem.put("1", inner1)
+                arr.put(elem)
+            }
+
+            val peer = Session.getCurrentPeerID()
+            if (peer.isNullOrEmpty()) return false
+
+            sendMessage(arr.toString(), peer, true, "element", false, "")
+
+            // 取消内核这条消息
+            param.result = null
+            notifyCallback(param)
+            true
+        } catch (t: Throwable) {
+            Logger.e("QQAtLock: sendByJson failed, fallback to kernel", t)
+            false
+        }
+    }
+
+    /**
+     * 我们拦下了 sendMsg，必须自己回调 IOperateCallback，否则 UI 会一直"发送中"
+     */
+    private fun notifyCallback(param: de.robv.android.xposed.XC_MethodHook.MethodHookParam) {
+        try {
+            for (arg in param.args) {
+                if (arg == null) continue
+                if (!arg.javaClass.name.contains("IOperateCallback")) continue
+                arg.javaClass.getMethod("onResult", Int::class.javaPrimitiveType, String::class.java)
+                    .invoke(arg, 0, "")
+                return
+            }
+        } catch (t: Throwable) {
+            Logger.e("QQAtLock: notifyCallback failed", t)
         }
     }
 
